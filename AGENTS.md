@@ -11,7 +11,7 @@ whenever Adjudeca needs; there is no support for outside users.
 
 | Path | Contents |
 |---|---|
-| `src/Blazor.Untranslated/` | The analyzer (`LiteralTextAnalyzer.cs`, netstandard2.0), `build/Blazor.Untranslated.props` (declares the two `CompilerVisibleProperty` items) and the release-tracking files `AnalyzerReleases.{Shipped,Unshipped}.md`. |
+| `src/Blazor.Untranslated/` | The analyzer (`LiteralTextAnalyzer.cs`, netstandard2.0), `build/Blazor.Untranslated.props` (declares the two `CompilerVisibleProperty` items), `build/Blazor.Untranslated.targets` (joins a list written across lines) and the release-tracking files `AnalyzerReleases.{Shipped,Unshipped}.md`. |
 | `tests/Blazor.Untranslated.Tests/` | xUnit. `FixtureBuild` packs the analyzer, copies the fixture project to a temp folder and runs `dotnet build` on it; `FixtureTests` compares each reported `UNT001` with the markers. |
 | `tests/Fixtures/Components/` | A Razor class library with one `.razor` file per case. Every expected diagnostic is a `@*UNT001*@` marker on the line the error points at; a file without markers must build clean. Never part of the solution. |
 | `site/` | The GitHub Pages site (static HTML, no build), published by `pages.yml`. |
