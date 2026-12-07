@@ -9,6 +9,12 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 - The repository builds and tests with the .NET 11 SDK, and the fixture tests also run on the .NET 11 SDK. The
   package is unchanged: it stays on netstandard2.0 and Roslyn 4.8 and still loads in the .NET 8, 9 and 10 SDKs.
 
+### Fixed
+- The content of a `<script>` or `<style>` element that holds a Razor expression (`color: @color;`, JSON-LD with a
+  value) is no longer reported. Before, only an element without expressions was ignored.
+- HTML 5 named character references that HTML 4 lacks (`&check;`, `&vellip;`) in static markup no longer count as
+  text. A text that is nothing but such a reference to a letter (`&abreve;`) is no longer reported either.
+
 ## 0.1.0 - 2026-10-09
 
 The first release: Adjudeca's `ADJ1001` analyzer, extracted and made generic.

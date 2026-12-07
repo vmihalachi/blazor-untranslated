@@ -86,6 +86,8 @@ It relies on the shape of that generated code:
 - literal values at the `RenderTreeBuilder` call sites, wrapped at most in casts, conditionals, concatenation,
   interpolation and `RuntimeHelpers.TypeCheck`;
 - the `TypeInference` helpers that render generic components, whose literals sit at the call site;
+- the `OpenElement` and `CloseElement` calls around the content of a `<script>` or `<style>` that holds an
+  expression, which mark that content as code;
 - the `.razor` files passed to the compiler as additional files, which the analyzer uses to point at the line.
 
 A Razor compiler that changes these can silence the rule. The test suite builds fixture components on the .NET 8,
