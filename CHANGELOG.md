@@ -10,6 +10,10 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   package is unchanged: it stays on netstandard2.0 and Roslyn 4.8 and still loads in the .NET 8, 9 and 10 SDKs.
 
 ### Fixed
+- A string cast to `MarkupString` (`@((MarkupString)"&nbsp;")`, `@((MarkupString)"<br />")`) is checked as HTML,
+  like static markup: tags, attribute names and character references are no longer reported as text, while words in
+  its text nodes and visible attributes still are. A tag split across pieces of a concatenation or interpolation is
+  still read as text.
 - The README and the site said that `.editorconfig` can turn `UNT001` off. It cannot. `NoWarn` does, and so does a
   `.globalconfig` file in a project with at least one C# file; both now say so.
 - The content of a `<script>` or `<style>` element that holds a Razor expression (`color: @color;`, JSON-LD with a

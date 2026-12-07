@@ -227,6 +227,7 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         switch (method)
         {
             case "AddMarkupContent" when arguments.Count == 2:
+            case "AddContent" when arguments.Count == 2 && IsMarkupString(model, arguments[1].Expression):
                 return Literals(arguments[1].Expression)
                     .SelectMany(markup => MarkupTexts(markup.ValueText, textAttributes).Select(text => (text, markup)));
             case "AddContent" when arguments.Count == 2:
@@ -238,6 +239,18 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
             default:
                 return Enumerable.Empty<(string, SyntaxToken)>();
         }
+    }
+
+    // @((MarkupString)"<br />") renders its string as HTML, like static markup: check it the same way.
+    private static bool IsMarkupString(SemanticModel model, ExpressionSyntax content)
+    {
+        var type = model.GetTypeInfo(content).Type;
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            type = nullable.TypeArguments[0];
+        }
+
+        return type?.ToDisplayString() == "Microsoft.AspNetCore.Components.MarkupString";
     }
 
     // Element attributes are named by string literals, component parameters by nameof(Component.Parameter);
