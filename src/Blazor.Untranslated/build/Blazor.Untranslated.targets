@@ -1,14 +1,16 @@
 <Project>
 
   <!--
-    The analyzer config file that carries the two settings to UNT001 ends a value at the first line break, so a list
-    written across lines would arrive empty. Joins the lines just before the build writes that file, after every
-    project file and Directory.Build.targets has set the properties. A value on one line is left as it is.
+    The analyzer config file that carries the two settings to UNT001 ends a value at the first line break, so the
+    rest of a list written across lines would be lost. Joins the lines with a comma just before the build writes that
+    file, after every project file and Directory.Build.targets has set the properties: a line break separates items,
+    with or without a comma at the end of the line (the analyzer drops empty items). A value on one line is left as
+    it is.
   -->
   <Target Name="_UntranslatedListsOnOneLine" BeforeTargets="GenerateMSBuildEditorConfigFileCore">
     <PropertyGroup>
-      <UntranslatedAllowedTerms>$([System.Text.RegularExpressions.Regex]::Replace($(UntranslatedAllowedTerms), '\s*[\r\n]\s*', ' ').Trim())</UntranslatedAllowedTerms>
-      <UntranslatedTextAttributes>$([System.Text.RegularExpressions.Regex]::Replace($(UntranslatedTextAttributes), '\s*[\r\n]\s*', ' ').Trim())</UntranslatedTextAttributes>
+      <UntranslatedAllowedTerms>$([System.Text.RegularExpressions.Regex]::Replace($(UntranslatedAllowedTerms), '\s*[\r\n]\s*', ',').Trim())</UntranslatedAllowedTerms>
+      <UntranslatedTextAttributes>$([System.Text.RegularExpressions.Regex]::Replace($(UntranslatedTextAttributes), '\s*[\r\n]\s*', ',').Trim())</UntranslatedTextAttributes>
     </PropertyGroup>
   </Target>
 
