@@ -199,7 +199,7 @@
       </div>
       <div>
         <dt>Turning it off</dt>
-        <dd><code>UNT001</code> is reported in <code>.razor</code> files, where <code>#pragma</code> can't reach it. For a whole project, add it to <code>NoWarn</code>, or set <code>dotnet_diagnostic.UNT001.severity = none</code> in a <code>.globalconfig</code> file next to the project that starts with <code>is_global = true</code>. The same line in <code>.editorconfig</code> does nothing.</dd>
+        <dd><code>UNT001</code> is reported in <code>.razor</code> files, where <code>#pragma</code> can't reach it. For a whole project, add it to <code>NoWarn</code>. In a project with at least one C# file you can instead set <code>dotnet_diagnostic.UNT001.severity = none</code> in a <code>.globalconfig</code> file next to the project that starts with <code>is_global = true</code>; a project with only <code>.razor</code> files never finds that file. The same line in <code>.editorconfig</code> does nothing.</dd>
       </div>
     </dl>
   </div>
