@@ -54,7 +54,8 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
     private static readonly Regex ScriptOrStyle = new(@"<(script|style)\b.*?</\1\s*>", RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex Tag = new(@"<(?:""[^""]*""|'[^']*'|[^'"">])*>", RegexOptions.CultureInvariant);
     private static readonly Regex Attribute = new(@"([\w:-]+)\s*=\s*(?:""([^""]*)""|'([^']*)')", RegexOptions.CultureInvariant);
-    private static readonly Regex CharacterReference = new("&(?:#[0-9]+|#[xX][0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]*);", RegexOptions.CultureInvariant);
+    // A name has two characters or more: "R&D; team" holds no reference.
+    private static readonly Regex CharacterReference = new("&(?:#[0-9]+|#[xX][0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);", RegexOptions.CultureInvariant);
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.CultureInvariant);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
