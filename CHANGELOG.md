@@ -32,6 +32,9 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 - Markup text equal to a C# name written earlier in the component (`@onclick="Save"` above the text `Save`,
   `@bind="Name"`, `@inject IStringLocalizer<Home>` above `<h1>Home</h1>`) is reported at its own line. Before, the
   error pointed at the C# name.
+- On the .NET 11 SDK, literals passed to `RenderTreeBuilder` in a `@code` block without markup
+  (`RenderFragment Empty => b => b.AddContent(0, "No results yet");`) were not checked: that SDK writes such a block
+  to a second generated file without a `#pragma checksum`. They are now reported, as on the .NET 8, 9 and 10 SDKs.
 - Text in a custom element whose name starts with `style-` or `script-` (`<style-guide>`) is reported. Before, when a
   later `</style>` (for `style-`) or `</script>` (for `script-`) closed in the same static markup, the text from the
   custom element up to that close tag was skipped, including the text of any elements in between.
