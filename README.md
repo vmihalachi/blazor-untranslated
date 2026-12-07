@@ -90,7 +90,9 @@ The Razor compiler has already separated markup from C# when the analyzer runs, 
 reaches the page instead of guessing through `@if` and `@foreach` blocks. For each `.razor` file it reads the
 generated C# and inspects the `RenderTreeBuilder` calls: `AddMarkupContent` (static HTML, parsed for text nodes and
 visible attributes), `AddContent` (a string cast to `MarkupString` is parsed the same way, each literal piece on its
-own), `AddAttribute` and `AddComponentParameter`.
+own), `AddAttribute` and `AddComponentParameter` (Razor writes a value that mixes text and expressions, such as
+`alt="A photo of @Who"`, as a concatenation with a literal for each word; it gets one error, with `...` for each
+expression).
 
 It relies on the shape of that generated code:
 

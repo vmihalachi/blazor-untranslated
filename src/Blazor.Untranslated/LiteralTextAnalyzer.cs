@@ -159,12 +159,23 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            foreach (var (text, literal) in VisibleTexts(context.SemanticModel, root, textAttributes, method.Name, invocation.ArgumentList.Arguments))
+            foreach (var runs in VisibleTexts(context.SemanticModel, root, textAttributes, method.Name, invocation.ArgumentList.Arguments))
             {
-                var shown = Whitespace.Replace(text, " ").Trim();
-                if (HasLetters(shown, allowed))
+                var shown = runs
+                    .Select(run => (Text: Whitespace.Replace(run.Text, " ").Trim(), run.Literal))
+                    .Where(run => run.Text.Length > 0)
+                    .ToList();
+                var text = string.Join(" ... ", shown.Select(run => run.Text));
+                if (HasLetters(text, allowed))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(Rule, Locate(razorPath, source, shown, literal, taken), Shorten(shown)));
+                    // The error points at the first run with words in it.
+                    var at = shown.FirstOrDefault(run => HasLetters(run.Text, allowed));
+                    if (at.Text is null)
+                    {
+                        at = shown[0];
+                    }
+
+                    context.ReportDiagnostic(Diagnostic.Create(Rule, Locate(razorPath, source, at.Text, at.Literal, taken), Shorten(text)));
                 }
             }
         }
@@ -239,8 +250,9 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
             .FirstOrDefault(path => path is not null && mappedFiles.Any(file => SamePath(file, path)));
     }
 
-    // Each text with the literal token it comes from.
-    private static IEnumerable<(string Text, SyntaxToken Literal)> VisibleTexts(
+    // Each text that gets one diagnostic, as its runs: the pieces of literal text between expressions, each with
+    // the literal token it starts at. Most texts are a single run.
+    private static IEnumerable<IReadOnlyList<(string Text, SyntaxToken Literal)>> VisibleTexts(
         SemanticModel model,
         SyntaxNode root,
         ImmutableHashSet<string> textAttributes,
@@ -252,17 +264,72 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
             case "AddMarkupContent" when arguments.Count == 2:
             case "AddContent" when arguments.Count == 2 && IsMarkupString(model, arguments[1].Expression):
                 return Literals(arguments[1].Expression)
-                    .SelectMany(markup => MarkupTexts(markup.ValueText, textAttributes).Select(text => (text, markup)));
+                    .SelectMany(markup => MarkupTexts(markup.ValueText, textAttributes).Select(text => Run(text, markup)));
             case "AddContent" when arguments.Count == 2:
-                return Literals(arguments[1].Expression).Select(literal => (literal.ValueText, literal));
+                return Literals(arguments[1].Expression).Select(literal => Run(literal.ValueText, literal));
             case "AddAttribute" or "AddComponentParameter" when arguments.Count == 3 && IsTextName(model, textAttributes, arguments[1].Expression):
-                return Literals(arguments[2].Expression)
-                    .Concat(CallSiteLiterals(model, root, arguments[2].Expression))
-                    .Select(literal => (literal.ValueText, literal));
+                return AttributeTexts(arguments[2].Expression)
+                    .Concat(CallSiteLiterals(model, root, arguments[2].Expression).Select(literal => Run(literal.ValueText, literal)));
             default:
-                return Enumerable.Empty<(string, SyntaxToken)>();
+                return Enumerable.Empty<IReadOnlyList<(string, SyntaxToken)>>();
         }
     }
+
+    private static IReadOnlyList<(string Text, SyntaxToken Literal)> Run(string text, SyntaxToken literal) => new[] { (text, literal) };
+
+    // Razor writes an attribute value that mixes text and expressions (alt="A photo of @Who") as one concatenation,
+    // with a literal for each word: the whole value is one text. An operand that is not a literal ends a run, and
+    // the literals it can evaluate to (the branches of @(open ? "a" : "b")) are texts of their own.
+    private static IEnumerable<IReadOnlyList<(string Text, SyntaxToken Literal)>> AttributeTexts(ExpressionSyntax value)
+    {
+        if (Unwrap(value) is not BinaryExpressionSyntax concatenation || !concatenation.IsKind(SyntaxKind.AddExpression))
+        {
+            return Literals(value).Select(literal => Run(literal.ValueText, literal));
+        }
+
+        var texts = new List<IReadOnlyList<(string Text, SyntaxToken Literal)>>();
+        var runs = new List<(string Text, SyntaxToken Literal)>();
+        var at = -1;
+        (string Text, SyntaxToken Literal)? run = null;
+        foreach (var operand in Operands(concatenation))
+        {
+            if (operand is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression))
+            {
+                run = run is { } open ? (open.Text + literal.Token.ValueText, open.Literal) : (literal.Token.ValueText, literal.Token);
+                if (at < 0)
+                {
+                    at = texts.Count;
+                }
+
+                continue;
+            }
+
+            if (run is { } ended)
+            {
+                runs.Add(ended);
+                run = null;
+            }
+
+            texts.AddRange(Literals(operand).Select(text => Run(text.ValueText, text)));
+        }
+
+        if (run is { } last)
+        {
+            runs.Add(last);
+        }
+
+        if (runs.Count > 0)
+        {
+            texts.Insert(at, runs);
+        }
+
+        return texts;
+    }
+
+    private static IEnumerable<ExpressionSyntax> Operands(ExpressionSyntax expression) =>
+        expression is BinaryExpressionSyntax concatenation && concatenation.IsKind(SyntaxKind.AddExpression)
+            ? Operands(concatenation.Left).Concat(Operands(concatenation.Right))
+            : new[] { expression };
 
     // @((MarkupString)"<br />") renders its string as HTML, like static markup: check it the same way.
     private static bool IsMarkupString(SemanticModel model, ExpressionSyntax content)

@@ -1,0 +1,10 @@
+<img src="team.svg" alt="A photo of the team with @Who" /> @*UNT001*@
+<button title="Send this message to @Who right now"></button> @*UNT001*@
+<input placeholder="@Who" />
+<span title="@Who, @Who"></span>
+<p title="Shown to @Who: @(open ? "Tip shown" : "Tip hidden")"></p> @*UNT001*@ @*UNT001*@ @*UNT001*@
+
+@code {
+    private readonly string Who = "Ana";
+    private readonly bool open = true;
+}
