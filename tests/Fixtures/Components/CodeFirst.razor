@@ -9,9 +9,10 @@
 @code {
     private static System.ReadOnlySpan<byte> Utf => "Utf words"u8;
     private static System.ReadOnlySpan<byte> RawUtf => """Raw utf words"""u8;
-    private static System.ReadOnlySpan<byte> BlockUtf => """
+    // Four quotes: the Razor compilers of the .NET 8 and 9 SDKs read three at the end of a line as an open string.
+    private static System.ReadOnlySpan<byte> BlockUtf => """"
         Block utf words
-        """u8;
+        """"u8;
 }
 <p>Utf words</p> @*UNT001*@
 <p>Raw utf words</p> @*UNT001*@
