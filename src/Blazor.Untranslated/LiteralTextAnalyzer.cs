@@ -106,7 +106,7 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         ImmutableArray<AdditionalText> razorFiles)
     {
         var root = context.SemanticModel.SyntaxTree.GetRoot(context.CancellationToken);
-        var razorPath = RazorSourcePath(root);
+        var razorPath = RazorSourcePath(root) ?? DeclarationSourcePath(context.SemanticModel, root, context.CancellationToken);
         if (razorPath is null)
         {
             return;
@@ -214,6 +214,28 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         }
 
         return null;
+    }
+
+    // The .razor file of a second generated file, which has no checksum: the .NET 11 SDK writes the declarations of
+    // a component (@code members among them) there. It is the file of another part of the component that has a
+    // checksum, when this one maps C# to it with #line. A hand-written code-behind file has no #line and stays
+    // unchecked.
+    private static string? DeclarationSourcePath(SemanticModel model, SyntaxNode root, CancellationToken cancellation)
+    {
+        var mappedFiles = root.DescendantTrivia()
+            .Select(trivia => trivia.GetStructure() switch
+            {
+                LineDirectiveTriviaSyntax line => line.File.ValueText,
+                LineSpanDirectiveTriviaSyntax span => span.File.ValueText,
+                _ => null,
+            })
+            .OfType<string>()
+            .ToList();
+
+        return ComponentRoots(model, root, cancellation)
+            .Skip(1)
+            .Select(RazorSourcePath)
+            .FirstOrDefault(path => path is not null && mappedFiles.Any(file => SamePath(file, path)));
     }
 
     // Each text with the literal token it comes from.

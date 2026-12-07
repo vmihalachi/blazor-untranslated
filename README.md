@@ -99,8 +99,9 @@ It relies on the shape of that generated code:
   and tell the C# in the file from its markup text;
 - the partial class that every generated file of a component declares. The .NET 11 SDK can write a component's
   declarations, such as `@page`, `@attribute` and `@code` members, to a second generated file, which has no
-  `#pragma checksum`; the analyzer finds it as another part of the component's class and reads its `#line`
-  directives too;
+  `#pragma checksum`; the analyzer finds it as another part of the component's class, reads its `#line`
+  directives too and checks its `RenderTreeBuilder` calls when those directives map to the component's `.razor`
+  file (a hand-written code-behind file has none);
 - literal values at the `RenderTreeBuilder` call sites, wrapped at most in casts, conditionals, concatenation,
   interpolation and `RuntimeHelpers.TypeCheck`;
 - the `TypeInference` helpers that render generic components, whose literals sit at the call site;

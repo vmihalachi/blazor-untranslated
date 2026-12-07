@@ -32,6 +32,9 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 - Markup text equal to a C# name written earlier in the component (`@onclick="Save"` above the text `Save`,
   `@bind="Name"`, `@inject IStringLocalizer<Home>` above `<h1>Home</h1>`) is reported at its own line. Before, the
   error pointed at the C# name.
+- On the .NET 11 SDK, literals passed to `RenderTreeBuilder` in a `@code` block without markup
+  (`RenderFragment Empty => b => b.AddContent(0, "No results yet");`) were not checked: that SDK writes such a block
+  to a second generated file without a `#pragma checksum`. They are now reported, as on the .NET 8, 9 and 10 SDKs.
 
 ## 0.1.0 - 2026-10-09
 

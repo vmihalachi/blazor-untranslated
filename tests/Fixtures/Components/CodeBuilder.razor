@@ -1,0 +1,8 @@
+<p>@Empty</p>
+<div>@Bold</div>
+<span title="@Tip">@Behind</span>
+@code {
+    private RenderFragment Empty => b => b.AddContent(0, "No results yet"); @*UNT001*@
+    private RenderFragment Bold => b => b.AddMarkupContent(0, "<b>Bold words</b>"); @*UNT001*@
+    private RenderFragment Tipped => b => { b.OpenElement(0, "i"); b.AddAttribute(1, "title", "Tip text"); b.CloseElement(); }; @*UNT001*@
+}
