@@ -1,0 +1,19 @@
+@inject IStringLocalizer<EarlierIdentifier> L
+<button class="btn" @onclick="Save">
+    Save @*UNT001*@
+</button>
+<input @bind="Name" />
+<label>Name</label> @*UNT001*@
+<h1>EarlierIdentifier</h1> @*UNT001*@
+@if (Visible)
+{
+    <p>Visible</p> @*UNT001*@
+}
+<span>Total (@Count) items</span> @*UNT001*@ @*UNT001*@
+<span>Other (@Count) items</span> @*UNT001*@ @*UNT001*@
+@code {
+    private string Name { get; set; } = "";
+    private bool Visible => Name.Length > 0;
+    private int Count => Name.Length;
+    private void Save() { }
+}
