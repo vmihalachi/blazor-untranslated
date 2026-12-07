@@ -32,6 +32,8 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 - Markup text equal to a C# name written earlier in the component (`@onclick="Save"` above the text `Save`,
   `@bind="Name"`, `@inject IStringLocalizer<Home>` above `<h1>Home</h1>`) is reported at its own line. Before, the
   error pointed at the C# name.
+- Text in a custom element whose name starts with `style-` or `script-` (`<style-guide>`) is reported again. Before,
+  it was skipped when a `<style>` or `<script>` element followed it in the same static markup.
 
 ## 0.1.0 - 2026-10-09
 
