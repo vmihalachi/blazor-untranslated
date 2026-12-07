@@ -10,3 +10,25 @@
 <p>@L["Greeting"]</p>
 <Card Title="@L["News"]" CssClass="wide card" />
 <p title="@L["Tip"]">@L["Body"]</p>
+<style>
+    .note { color: @color; }
+</style>
+<script suppress-error="BL9992">window.pageId = "@id";</script>
+<script type="application/ld+json" suppress-error="BL9992">{ "name": "@name" }</script>
+<style>
+    @if (wide)
+    {
+        <text>.grid { width: 100%; }</text>
+    }
+</style>
+<span>&vellip;</span>
+<img src="a.png" alt="&check;" />
+<span>&#8942;</span>
+<span>&hellip; &rarr; &nbsp; &apos; &times;</span>
+
+@code {
+    private readonly string color = "red";
+    private readonly int id = 3;
+    private readonly string name = "x";
+    private readonly bool wide = true;
+}

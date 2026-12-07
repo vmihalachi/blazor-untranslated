@@ -12,6 +12,10 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 ### Fixed
 - The README and the site said that `.editorconfig` can turn `UNT001` off. It cannot. `NoWarn` does, and so does a
   `.globalconfig` file in a project with at least one C# file; both now say so.
+- The content of a `<script>` or `<style>` element that holds a Razor expression (`color: @color;`, JSON-LD with a
+  value) is no longer reported. Before, only an element without expressions was ignored.
+- HTML 5 named character references that HTML 4 lacks (`&check;`, `&vellip;`) in static markup no longer count as
+  text. A text that is nothing but such a reference to a letter (`&abreve;`) is no longer reported either.
 
 ## 0.1.0 - 2026-10-09
 

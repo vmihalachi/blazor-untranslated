@@ -54,6 +54,8 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
     private static readonly Regex ScriptOrStyle = new(@"<(script|style)\b.*?</\1\s*>", RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex Tag = new(@"<(?:""[^""]*""|'[^']*'|[^'"">])*>", RegexOptions.CultureInvariant);
     private static readonly Regex Attribute = new(@"([\w:-]+)\s*=\s*(?:""([^""]*)""|'([^']*)')", RegexOptions.CultureInvariant);
+    // A name has two characters or more: "R&D; team" holds no reference.
+    private static readonly Regex CharacterReference = new("&(?:#[0-9]+|#[xX][0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);", RegexOptions.CultureInvariant);
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.CultureInvariant);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
@@ -110,11 +112,37 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         }
 
         var source = razorFiles.FirstOrDefault(file => SamePath(file.Path, razorPath))?.GetText(context.CancellationToken);
+        // The elements open at each call. The calls come in document order, and Razor closes every element in
+        // the method or lambda that opens it.
+        var open = new Stack<string?>();
 
         foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
             if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method
                 || !SymbolEqualityComparer.Default.Equals(method.ContainingType, builder))
+            {
+                continue;
+            }
+
+            // An expression inside <script> or <style> splits the element into OpenElement, one call for each
+            // piece of content and CloseElement. That content is code, not text.
+            if (method.Name == "OpenElement" && invocation.ArgumentList.Arguments.Count == 2)
+            {
+                open.Push(context.SemanticModel.GetConstantValue(invocation.ArgumentList.Arguments[1].Expression, context.CancellationToken).Value as string);
+                continue;
+            }
+
+            if (method.Name == "CloseElement")
+            {
+                if (open.Count > 0)
+                {
+                    open.Pop();
+                }
+
+                continue;
+            }
+
+            if (method.Name is "AddContent" or "AddMarkupContent" && open.Count > 0 && IsScriptOrStyle(open.Peek()))
             {
                 continue;
             }
@@ -129,6 +157,10 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
             }
         }
     }
+
+    private static bool IsScriptOrStyle(string? element) =>
+        string.Equals(element, "script", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(element, "style", StringComparison.OrdinalIgnoreCase);
 
     // Razor writes the source file's path into a #pragma checksum at the top of every generated file.
     private static string? RazorSourcePath(SyntaxNode root)
@@ -275,16 +307,24 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
                 if (textAttributes.Contains(attribute.Groups[1].Value))
                 {
                     var value = attribute.Groups[2].Success ? attribute.Groups[2].Value : attribute.Groups[3].Value;
-                    yield return WebUtility.HtmlDecode(value);
+                    yield return Decode(value);
                 }
             }
         }
 
         foreach (var text in Tag.Split(html))
         {
-            yield return WebUtility.HtmlDecode(text);
+            yield return Decode(text);
         }
     }
+
+    // WebUtility knows the HTML 4 names only. A named reference it leaves as written is one of the HTML 5
+    // names (&check;, &vellip;), nearly all of them symbols: the name is not text, so it becomes a space.
+    private static string Decode(string html) => CharacterReference.Replace(html, reference =>
+    {
+        var decoded = WebUtility.HtmlDecode(reference.Value);
+        return decoded == reference.Value ? " " : decoded;
+    });
 
     private static bool HasLetters(string text, ImmutableArray<string> allowed)
     {
