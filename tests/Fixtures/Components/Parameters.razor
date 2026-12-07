@@ -5,4 +5,9 @@
 <Card Text="Plain words" /> @*UNT001*@
 <Card Caption="Extra caption" /> @*UNT001*@
 <Card Title="@("Dynamic title")" /> @*UNT001*@
+<Card Title="@("Hello " + who + " and welcome")" /> @*UNT001*@
 <Card CssClass="wide card" />
+
+@code {
+    private readonly string who = "Ana";
+}

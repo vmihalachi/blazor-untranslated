@@ -18,8 +18,10 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   was checked, so these words reached the user untranslated and the build passed.
 - An attribute that mixes text and expressions (`alt="A photo of the team with @Who"`) gets one error, not one for
   each word: Razor writes every word of such a value as its own literal. The message shows the text with `...` in
-  place of each expression (`Send this message to ... right now`). The branches of a conditional in the value are
-  still reported on their own.
+  place of each expression (`Send this message to ... right now`), and points at the value where it is written,
+  across a line break or repeated spaces. A concatenation written as a parameter value
+  (`Title="@("Hello " + who + " and welcome")"`, on a generic component too) is one error the same way. The
+  branches of a conditional in the value are still reported on their own.
 - A string cast to `MarkupString` (`@((MarkupString)"&nbsp;")`, `@((MarkupString)"<br />")`) is checked as HTML,
   like static markup: tags, attribute names and character references are no longer reported as text, while words in
   its text nodes and visible attributes still are. A tag split across pieces of a concatenation or interpolation is
