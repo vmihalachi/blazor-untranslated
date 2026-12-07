@@ -13,6 +13,9 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   5.12.0, Microsoft.NET.Test.Sdk 18.12.0 and xunit.runner.visualstudio 4.0.2; Roslyn stays at 4.8.
 
 ### Fixed
+- A literal inside an interpolation hole (`@($"{Count} {(Count == 1 ? "item" : "items")}")`, the same in a `title`,
+  `$"{name ?? "Someone"} joined"`, a nested `$"{"Inner words"}"`) is reported. Before, only the text between the holes
+  was checked, so these words reached the user untranslated and the build passed.
 - An attribute that mixes text and expressions (`alt="A photo of the team with @Who"`) gets one error, not one for
   each word: Razor writes every word of such a value as its own literal. The message shows the text with `...` in
   place of each expression (`Send this message to ... right now`). The branches of a conditional in the value are

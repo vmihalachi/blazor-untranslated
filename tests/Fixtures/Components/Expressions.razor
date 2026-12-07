@@ -3,6 +3,12 @@
 <p>@($"Welcome back, {count}")</p> @*UNT001*@
 <p>@(nickname ?? "Guest user")</p> @*UNT001*@
 <p title="@(open ? "Tip shown" : "Tip hidden")"></p> @*UNT001*@ @*UNT001*@
+<span>@($"{count} {(count == 1 ? "item" : "items")}")</span> @*UNT001*@ @*UNT001*@
+<span title="@($"{count} {(count == 1 ? "file" : "files")}")"></span> @*UNT001*@ @*UNT001*@
+<p>@($"{(open ? "Yes" : "No")}")</p> @*UNT001*@ @*UNT001*@
+<p>@(open ? $"{"Inner words"}" : "")</p> @*UNT001*@
+<p>@($"{nickname ?? "Someone"} joined")</p> @*UNT001*@ @*UNT001*@
+<p>@($"{count:N0}")</p>
 
 @code {
     private readonly bool open = true;
