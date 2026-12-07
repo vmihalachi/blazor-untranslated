@@ -6,3 +6,13 @@
 }
 <p>Good night</p> @*UNT001*@
 <p>See you soon</p> @*UNT001*@
+@code {
+    private static System.ReadOnlySpan<byte> Utf => "Utf words"u8;
+    private static System.ReadOnlySpan<byte> RawUtf => """Raw utf words"""u8;
+    private static System.ReadOnlySpan<byte> BlockUtf => """
+        Block utf words
+        """u8;
+}
+<p>Utf words</p> @*UNT001*@
+<p>Raw utf words</p> @*UNT001*@
+<p>Block utf words</p> @*UNT001*@
