@@ -311,7 +311,7 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
     };
 
     // The string literals an expression can evaluate to, looking through casts, conditionals,
-    // concatenation, interpolation and the compiler's type checks.
+    // concatenation, interpolation (its text and the expressions in its holes) and the compiler's type checks.
     private static IEnumerable<SyntaxToken> Literals(ExpressionSyntax expression)
     {
         switch (expression)
@@ -320,9 +320,19 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
                 yield return literal.Token;
                 break;
             case InterpolatedStringExpressionSyntax interpolated:
-                foreach (var part in interpolated.Contents.OfType<InterpolatedStringTextSyntax>())
+                foreach (var content in interpolated.Contents)
                 {
-                    yield return part.TextToken;
+                    var texts = content switch
+                    {
+                        InterpolatedStringTextSyntax part => new[] { part.TextToken },
+                        InterpolationSyntax hole => Literals(hole.Expression),
+                        _ => Enumerable.Empty<SyntaxToken>(),
+                    };
+
+                    foreach (var text in texts)
+                    {
+                        yield return text;
+                    }
                 }
 
                 break;

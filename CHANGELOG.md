@@ -13,6 +13,9 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   5.12.0, Microsoft.NET.Test.Sdk 18.12.0 and xunit.runner.visualstudio 4.0.2; Roslyn stays at 4.8.
 
 ### Fixed
+- A literal inside an interpolation hole (`@($"{Count} {(Count == 1 ? "item" : "items")}")`, the same in a `title`,
+  `$"{name ?? "Someone"} joined"`, a nested `$"{"Inner words"}"`) is reported. Before, only the text between the holes
+  was checked, so these words reached the user untranslated and the build passed.
 - A string cast to `MarkupString` (`@((MarkupString)"&nbsp;")`, `@((MarkupString)"<br />")`) is checked as HTML,
   like static markup: tags, attribute names and character references are no longer reported as text, while words in
   its text nodes and visible attributes still are. A tag split across pieces of a concatenation or interpolation is
