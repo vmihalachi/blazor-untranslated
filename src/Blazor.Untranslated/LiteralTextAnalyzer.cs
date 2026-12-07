@@ -161,22 +161,26 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
 
             foreach (var runs in VisibleTexts(context.SemanticModel, root, textAttributes, method.Name, invocation.ArgumentList.Arguments))
             {
+                // A joined run is HTML as Razor copied it from the attribute: its entities are shown decoded.
                 var shown = runs
-                    .Select(run => (Text: Whitespace.Replace(run.Text, " ").Trim(), Written: run.Text.Trim(), run.Literal))
+                    .Select(run => (Text: Whitespace.Replace(run.Joined ? Decode(run.Text) : run.Text, " ").Trim(), Written: run.Text.Trim(), run.Literal, run.Joined))
                     .Where(run => run.Text.Length > 0)
                     .ToList();
                 var text = string.Join(" ... ", shown.Select(run => run.Text));
                 if (HasLetters(text, allowed))
                 {
                     // The error points at the first run with words in it. It is searched for as Razor copied it from
-                    // the file (a line break, two spaces), then as shown, then as the first literal of the run.
+                    // the file (a line break, two spaces), then as shown, then, for a joined run, as its first
+                    // literal. The literal of a markup text is the whole block of markup: it is not searched for.
                     var at = shown.FirstOrDefault(run => HasLetters(run.Text, allowed));
                     if (at.Text is null)
                     {
                         at = shown[0];
                     }
 
-                    var written = new[] { at.Written, at.Text, Whitespace.Replace(at.Literal.ValueText, " ").Trim() };
+                    var written = at.Joined
+                        ? new[] { at.Written, at.Text, Whitespace.Replace(at.Literal.ValueText, " ").Trim() }
+                        : new[] { at.Written, at.Text };
                     context.ReportDiagnostic(Diagnostic.Create(Rule, Locate(razorPath, source, written, at.Literal, taken), Shorten(text)));
                 }
             }
@@ -253,8 +257,9 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
     }
 
     // Each text that gets one diagnostic, as its runs: the pieces of literal text between expressions, each with
-    // the literal token it starts at. Most texts are a single run.
-    private static IEnumerable<IReadOnlyList<(string Text, SyntaxToken Literal)>> VisibleTexts(
+    // the literal token it starts at. Most texts are a single run. A joined run is literals of a concatenation
+    // put together: Razor's copy of a mixed attribute value as written in the file, entities included.
+    private static IEnumerable<IReadOnlyList<(string Text, SyntaxToken Literal, bool Joined)>> VisibleTexts(
         SemanticModel model,
         SyntaxNode root,
         ImmutableHashSet<string> textAttributes,
@@ -273,31 +278,31 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
                 return AttributeTexts(arguments[2].Expression)
                     .Concat(CallSiteValues(model, root, arguments[2].Expression).SelectMany(AttributeTexts));
             default:
-                return Enumerable.Empty<IReadOnlyList<(string, SyntaxToken)>>();
+                return Enumerable.Empty<IReadOnlyList<(string, SyntaxToken, bool)>>();
         }
     }
 
-    private static IReadOnlyList<(string Text, SyntaxToken Literal)> Run(string text, SyntaxToken literal) => new[] { (text, literal) };
+    private static IReadOnlyList<(string Text, SyntaxToken Literal, bool Joined)> Run(string text, SyntaxToken literal) => new[] { (text, literal, false) };
 
     // Razor writes an attribute value that mixes text and expressions (alt="A photo of @Who") as one concatenation,
     // with a literal for each word: the whole value is one text. An operand that is not a literal ends a run, and
     // the literals it can evaluate to (the branches of @(open ? "a" : "b")) are texts of their own.
-    private static IEnumerable<IReadOnlyList<(string Text, SyntaxToken Literal)>> AttributeTexts(ExpressionSyntax value)
+    private static IEnumerable<IReadOnlyList<(string Text, SyntaxToken Literal, bool Joined)>> AttributeTexts(ExpressionSyntax value)
     {
         if (Unwrap(value) is not BinaryExpressionSyntax concatenation || !concatenation.IsKind(SyntaxKind.AddExpression))
         {
             return Literals(value).Select(literal => Run(literal.ValueText, literal));
         }
 
-        var texts = new List<IReadOnlyList<(string Text, SyntaxToken Literal)>>();
-        var runs = new List<(string Text, SyntaxToken Literal)>();
+        var texts = new List<IReadOnlyList<(string Text, SyntaxToken Literal, bool Joined)>>();
+        var runs = new List<(string Text, SyntaxToken Literal, bool Joined)>();
         var at = -1;
-        (string Text, SyntaxToken Literal)? run = null;
+        (string Text, SyntaxToken Literal, bool Joined)? run = null;
         foreach (var operand in Operands(concatenation))
         {
             if (operand is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression))
             {
-                run = run is { } open ? (open.Text + literal.Token.ValueText, open.Literal) : (literal.Token.ValueText, literal.Token);
+                run = run is { } open ? (open.Text + literal.Token.ValueText, open.Literal, true) : (literal.Token.ValueText, literal.Token, true);
                 if (at < 0)
                 {
                     at = texts.Count;

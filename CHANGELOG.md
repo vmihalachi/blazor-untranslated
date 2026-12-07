@@ -21,7 +21,9 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   place of each expression (`Send this message to ... right now`), and points at the value where it is written,
   across a line break or repeated spaces. A concatenation written as a parameter value
   (`Title="@("Hello " + who + " and welcome")"`, on a generic component too) is one error the same way. The
-  branches of a conditional in the value are still reported on their own.
+  branches of a conditional in the value are still reported on their own. Character references in the value are
+  decoded, as in static markup: the message shows `Tom & Jerry`, and a value whose only letters are in references
+  (`&amp; @Who &#8212;`) is not reported.
 - A string cast to `MarkupString` (`@((MarkupString)"&nbsp;")`, `@((MarkupString)"<br />")`) is checked as HTML,
   like static markup: tags, attribute names and character references are no longer reported as text, while words in
   its text nodes and visible attributes still are. A tag split across pieces of a concatenation or interpolation is

@@ -92,8 +92,9 @@ generated C# and inspects the `RenderTreeBuilder` calls: `AddMarkupContent` (sta
 visible attributes), `AddContent` (a string cast to `MarkupString` is parsed the same way, each literal piece on its
 own), `AddAttribute` and `AddComponentParameter`. Razor writes an element attribute that mixes text and
 expressions, such as `alt="A photo of @Who"`, as a concatenation with a literal for each word; the value gets one
-error, with `...` for each expression. So does an explicit concatenation such as `Title="@("Hi " + name)"`, also
-on a generic component; Razor rejects mixed text and expressions in a component attribute (RZ9986).
+error, with `...` for each expression and its character references decoded (`Tom &amp; Jerry` is `Tom & Jerry`).
+So does an explicit concatenation such as `Title="@("Hi " + name)"`, also on a generic component; Razor rejects
+mixed text and expressions in a component attribute (RZ9986).
 
 It relies on the shape of that generated code:
 
