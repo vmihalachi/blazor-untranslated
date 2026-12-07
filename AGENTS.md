@@ -33,9 +33,12 @@ A Stop hook runs `scripts/verify.sh --fast` and `dotnet format --verify-no-chang
 
 ## Conventions
 
-- **The rule relies on Razor's generated code**: the `#pragma checksum`, literals at `RenderTreeBuilder` call sites,
-  `RuntimeHelpers.TypeCheck`, the `TypeInference` helpers of generic components, and `.razor` files as additional
-  files. A change in any of them must show up as a failing fixture; add a fixture case with every behavior change.
+- **The rule relies on Razor's generated code**: the `#pragma checksum`, the `#line` directives around C# written
+  in a component, the partial class that links the generated files of one component, literals at
+  `RenderTreeBuilder` call sites, `RuntimeHelpers.TypeCheck`, the `TypeInference` helpers of generic components,
+  the `OpenElement` and `CloseElement` calls around `<script>` and `<style>` content, and `.razor` files as
+  additional files. A change in any of them must show up as a failing fixture; add a fixture case with every
+  behavior change.
 - **Roslyn stays at 4.8** (`Directory.Packages.props`), the compiler of the .NET 8 SDK. A newer reference stops the
   analyzer from loading in older compilers. Don't use APIs newer than 4.8.
 - **MSBuild properties are comma-separated**: the analyzer config treats `;` and `#` as comments.

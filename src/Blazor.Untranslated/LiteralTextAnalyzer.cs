@@ -177,11 +177,14 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         token.IsKind(SyntaxKind.StringLiteralToken)
         || token.IsKind(SyntaxKind.InterpolatedStringTextToken)
         || token.IsKind(SyntaxKind.SingleLineRawStringLiteralToken)
-        || token.IsKind(SyntaxKind.MultiLineRawStringLiteralToken);
+        || token.IsKind(SyntaxKind.MultiLineRawStringLiteralToken)
+        || token.IsKind(SyntaxKind.Utf8StringLiteralToken)
+        || token.IsKind(SyntaxKind.Utf8SingleLineRawStringLiteralToken)
+        || token.IsKind(SyntaxKind.Utf8MultiLineRawStringLiteralToken);
 
     // The files that can hold C# written in the component: the generated file itself and every other file that
-    // declares one of its types. A Razor compiler that writes the component's declarations (@attribute, a @code
-    // block without markup) to a second generated file makes both of them parts of the same partial class.
+    // declares one of its types. A Razor compiler that writes the component's declarations (@page, @attribute,
+    // @code members) to a second generated file makes both of them parts of the same partial class.
     private static IEnumerable<SyntaxNode> ComponentRoots(SemanticModel model, SyntaxNode root, CancellationToken cancellation)
     {
         var parts = root
