@@ -113,13 +113,13 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         }
 
         var source = razorFiles.FirstOrDefault(file => SamePath(file.Path, razorPath))?.GetText(context.CancellationToken);
-        // The parts of the .razor file where no markup text can be: the C# strings written in it, and every
-        // occurrence already reported.
+        // The parts of the .razor file where no markup text can be: the C# words and strings written in it (handler
+        // names, bind expressions, @inject lines, @code members), and every occurrence already reported.
         var taken = source is null
             ? new List<TextSpan>()
             : ComponentRoots(context.SemanticModel, root, context.CancellationToken)
                 .SelectMany(part => part.DescendantTokens())
-                .Where(IsStringText)
+                .Where(IsWordOrString)
                 .Select(token => Mapped(token, razorPath, source))
                 .OfType<TextSpan>()
                 .ToList();
@@ -173,8 +173,11 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         string.Equals(element, "script", StringComparison.OrdinalIgnoreCase)
         || string.Equals(element, "style", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsStringText(SyntaxToken token) =>
-        token.IsKind(SyntaxKind.StringLiteralToken)
+    // Punctuation is left out: a ')' that Razor maps next to an expression can sit on a real ')' in the markup.
+    private static bool IsWordOrString(SyntaxToken token) =>
+        token.IsKind(SyntaxKind.IdentifierToken)
+        || SyntaxFacts.IsKeywordKind(token.Kind())
+        || token.IsKind(SyntaxKind.StringLiteralToken)
         || token.IsKind(SyntaxKind.InterpolatedStringTextToken)
         || token.IsKind(SyntaxKind.SingleLineRawStringLiteralToken)
         || token.IsKind(SyntaxKind.MultiLineRawStringLiteralToken)
@@ -224,6 +227,7 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         switch (method)
         {
             case "AddMarkupContent" when arguments.Count == 2:
+            case "AddContent" when arguments.Count == 2 && IsMarkupString(model, arguments[1].Expression):
                 return Literals(arguments[1].Expression)
                     .SelectMany(markup => MarkupTexts(markup.ValueText, textAttributes).Select(text => (text, markup)));
             case "AddContent" when arguments.Count == 2:
@@ -235,6 +239,18 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
             default:
                 return Enumerable.Empty<(string, SyntaxToken)>();
         }
+    }
+
+    // @((MarkupString)"<br />") renders its string as HTML, like static markup: check it the same way.
+    private static bool IsMarkupString(SemanticModel model, ExpressionSyntax content)
+    {
+        var type = model.GetTypeInfo(content).Type;
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            type = nullable.TypeArguments[0];
+        }
+
+        return type?.ToDisplayString() == "Microsoft.AspNetCore.Components.MarkupString";
     }
 
     // Element attributes are named by string literals, component parameters by nameof(Component.Parameter);
@@ -377,7 +393,7 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
     }
 
     // Points at the literal itself when it is C# written in the .razor file. Other text is searched for in the
-    // file: the first occurrence that is neither a C# string nor reported already, or the file's start when the
+    // file: the first occurrence that is neither C# nor reported already, or the file's start when the
     // text is written differently there (an entity, a line break).
     private static Location Locate(string path, SourceText? source, string text, SyntaxToken literal, List<TextSpan> taken)
     {

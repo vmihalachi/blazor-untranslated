@@ -1,0 +1,11 @@
+<p>@((MarkupString)"&nbsp;")</p>
+<p>@((MarkupString)"<br />")</p>
+<p>@((MarkupString?)"<hr />")</p>
+<p>@((MarkupString)(done ? "<i class='bi bi-check'></i>" : "<i class='bi bi-x'></i>"))</p>
+<p>@((MarkupString)"<b>Shown in bold</b>")</p> @*UNT001*@
+<p>@((MarkupString)"<span title='Hover words'>&check;</span>")</p> @*UNT001*@
+<p>@("&nbsp;")</p> @*UNT001*@
+
+@code {
+    private readonly bool done = true;
+}
