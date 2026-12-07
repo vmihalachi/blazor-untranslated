@@ -159,12 +159,29 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            foreach (var (text, literal) in VisibleTexts(context.SemanticModel, root, textAttributes, method.Name, invocation.ArgumentList.Arguments))
+            foreach (var runs in VisibleTexts(context.SemanticModel, root, textAttributes, method.Name, invocation.ArgumentList.Arguments))
             {
-                var shown = Whitespace.Replace(text, " ").Trim();
-                if (HasLetters(shown, allowed))
+                // A joined run is HTML as Razor copied it from the attribute: its entities are shown decoded.
+                var shown = runs
+                    .Select(run => (Text: Whitespace.Replace(run.Joined ? Decode(run.Text) : run.Text, " ").Trim(), Written: run.Text.Trim(), run.Literal, run.Joined))
+                    .Where(run => run.Text.Length > 0)
+                    .ToList();
+                var text = string.Join(" ... ", shown.Select(run => run.Text));
+                if (HasLetters(text, allowed))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(Rule, Locate(razorPath, source, shown, literal, taken), Shorten(shown)));
+                    // The error points at the first run with words in it. It is searched for as Razor copied it from
+                    // the file (a line break, two spaces), then as shown, then, for a joined run, as its first
+                    // literal. The literal of a markup text is the whole block of markup: it is not searched for.
+                    var at = shown.FirstOrDefault(run => HasLetters(run.Text, allowed));
+                    if (at.Text is null)
+                    {
+                        at = shown[0];
+                    }
+
+                    var written = at.Joined
+                        ? new[] { at.Written, at.Text, Whitespace.Replace(at.Literal.ValueText, " ").Trim() }
+                        : new[] { at.Written, at.Text };
+                    context.ReportDiagnostic(Diagnostic.Create(Rule, Locate(razorPath, source, written, at.Literal, taken), Shorten(text)));
                 }
             }
         }
@@ -239,8 +256,10 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
             .FirstOrDefault(path => path is not null && mappedFiles.Any(file => SamePath(file, path)));
     }
 
-    // Each text with the literal token it comes from.
-    private static IEnumerable<(string Text, SyntaxToken Literal)> VisibleTexts(
+    // Each text that gets one diagnostic, as its runs: the pieces of literal text between expressions, each with
+    // the literal token it starts at. Most texts are a single run. A joined run is literals of a concatenation
+    // put together: Razor's copy of a mixed attribute value as written in the file, entities included.
+    private static IEnumerable<IReadOnlyList<(string Text, SyntaxToken Literal, bool Joined)>> VisibleTexts(
         SemanticModel model,
         SyntaxNode root,
         ImmutableHashSet<string> textAttributes,
@@ -252,17 +271,72 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
             case "AddMarkupContent" when arguments.Count == 2:
             case "AddContent" when arguments.Count == 2 && IsMarkupString(model, arguments[1].Expression):
                 return Literals(arguments[1].Expression)
-                    .SelectMany(markup => MarkupTexts(markup.ValueText, textAttributes).Select(text => (text, markup)));
+                    .SelectMany(markup => MarkupTexts(markup.ValueText, textAttributes).Select(text => Run(text, markup)));
             case "AddContent" when arguments.Count == 2:
-                return Literals(arguments[1].Expression).Select(literal => (literal.ValueText, literal));
+                return Literals(arguments[1].Expression).Select(literal => Run(literal.ValueText, literal));
             case "AddAttribute" or "AddComponentParameter" when arguments.Count == 3 && IsTextName(model, textAttributes, arguments[1].Expression):
-                return Literals(arguments[2].Expression)
-                    .Concat(CallSiteLiterals(model, root, arguments[2].Expression))
-                    .Select(literal => (literal.ValueText, literal));
+                return AttributeTexts(arguments[2].Expression)
+                    .Concat(CallSiteValues(model, root, arguments[2].Expression).SelectMany(AttributeTexts));
             default:
-                return Enumerable.Empty<(string, SyntaxToken)>();
+                return Enumerable.Empty<IReadOnlyList<(string, SyntaxToken, bool)>>();
         }
     }
+
+    private static IReadOnlyList<(string Text, SyntaxToken Literal, bool Joined)> Run(string text, SyntaxToken literal) => new[] { (text, literal, false) };
+
+    // Razor writes an attribute value that mixes text and expressions (alt="A photo of @Who") as one concatenation,
+    // with a literal for each word: the whole value is one text. An operand that is not a literal ends a run, and
+    // the literals it can evaluate to (the branches of @(open ? "a" : "b")) are texts of their own.
+    private static IEnumerable<IReadOnlyList<(string Text, SyntaxToken Literal, bool Joined)>> AttributeTexts(ExpressionSyntax value)
+    {
+        if (Unwrap(value) is not BinaryExpressionSyntax concatenation || !concatenation.IsKind(SyntaxKind.AddExpression))
+        {
+            return Literals(value).Select(literal => Run(literal.ValueText, literal));
+        }
+
+        var texts = new List<IReadOnlyList<(string Text, SyntaxToken Literal, bool Joined)>>();
+        var runs = new List<(string Text, SyntaxToken Literal, bool Joined)>();
+        var at = -1;
+        (string Text, SyntaxToken Literal, bool Joined)? run = null;
+        foreach (var operand in Operands(concatenation))
+        {
+            if (operand is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression))
+            {
+                run = run is { } open ? (open.Text + literal.Token.ValueText, open.Literal, true) : (literal.Token.ValueText, literal.Token, true);
+                if (at < 0)
+                {
+                    at = texts.Count;
+                }
+
+                continue;
+            }
+
+            if (run is { } ended)
+            {
+                runs.Add(ended);
+                run = null;
+            }
+
+            texts.AddRange(Literals(operand).Select(text => Run(text.ValueText, text)));
+        }
+
+        if (run is { } last)
+        {
+            runs.Add(last);
+        }
+
+        if (runs.Count > 0)
+        {
+            texts.Insert(at, runs);
+        }
+
+        return texts;
+    }
+
+    private static IEnumerable<ExpressionSyntax> Operands(ExpressionSyntax expression) =>
+        expression is BinaryExpressionSyntax concatenation && concatenation.IsKind(SyntaxKind.AddExpression)
+            ? Operands(concatenation.Left).Concat(Operands(concatenation.Right))
+            : new[] { expression };
 
     // @((MarkupString)"<br />") renders its string as HTML, like static markup: check it the same way.
     private static bool IsMarkupString(SemanticModel model, ExpressionSyntax content)
@@ -281,16 +355,16 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
     private static bool IsTextName(SemanticModel model, ImmutableHashSet<string> textAttributes, ExpressionSyntax name) =>
         model.GetConstantValue(name) is { HasValue: true, Value: string value } && textAttributes.Contains(value);
 
-    // Razor renders a generic component through a generated TypeInference helper, so the literal is an
+    // Razor renders a generic component through a generated TypeInference helper, so the value is an
     // argument at the call site and the helper passes it on as a parameter. Follow the parameter back to
     // the calls in the same file.
-    private static IEnumerable<SyntaxToken> CallSiteLiterals(SemanticModel model, SyntaxNode root, ExpressionSyntax value)
+    private static IEnumerable<ExpressionSyntax> CallSiteValues(SemanticModel model, SyntaxNode root, ExpressionSyntax value)
     {
         if (Unwrap(value) is not IdentifierNameSyntax name
             || model.GetSymbolInfo(name).Symbol is not IParameterSymbol { ContainingSymbol: IMethodSymbol helper } parameter
             || helper.ContainingType?.Name != "TypeInference")
         {
-            return Enumerable.Empty<SyntaxToken>();
+            return Enumerable.Empty<ExpressionSyntax>();
         }
 
         return root.DescendantNodes()
@@ -298,7 +372,7 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
             .Where(call => call.ArgumentList.Arguments.Count > parameter.Ordinal
                 && model.GetSymbolInfo(call).Symbol is IMethodSymbol target
                 && SymbolEqualityComparer.Default.Equals(target.OriginalDefinition, helper.OriginalDefinition))
-            .SelectMany(call => Literals(call.ArgumentList.Arguments[parameter.Ordinal].Expression));
+            .Select(call => call.ArgumentList.Arguments[parameter.Ordinal].Expression);
     }
 
     private static ExpressionSyntax Unwrap(ExpressionSyntax expression) => expression switch
@@ -426,9 +500,9 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
     }
 
     // Points at the literal itself when it is C# written in the .razor file. Other text is searched for in the
-    // file: the first occurrence that is neither C# nor reported already, or the file's start when the
-    // text is written differently there (an entity, a line break).
-    private static Location Locate(string path, SourceText? source, string text, SyntaxToken literal, List<TextSpan> taken)
+    // file, each way it can be written in turn: the first occurrence that is neither C# nor reported already, or
+    // the file's start when no way is found there (an entity).
+    private static Location Locate(string path, SourceText? source, IEnumerable<string> written, SyntaxToken literal, List<TextSpan> taken)
     {
         if (source is null)
         {
@@ -436,35 +510,43 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         }
 
         var content = source.ToString();
-        int start;
-        if (Mapped(literal, path, source) is { } own)
+        var own = Mapped(literal, path, source);
+        foreach (var text in written.Where(text => text.Length > 0).Distinct(StringComparer.Ordinal))
         {
-            start = content.IndexOf(text, own.Start, own.Length, StringComparison.Ordinal);
-            if (start < 0)
+            int start;
+            if (own is { } span)
             {
-                return Location.Create(path, own, source.Lines.GetLinePositionSpan(own));
+                start = content.IndexOf(text, span.Start, span.Length, StringComparison.Ordinal);
+                if (start < 0)
+                {
+                    continue;
+                }
             }
+            else
+            {
+                var first = content.IndexOf(text, StringComparison.Ordinal);
+                var free = first;
+                while (free >= 0 && taken.Any(reported => reported.OverlapsWith(new TextSpan(free, text.Length))))
+                {
+                    free = content.IndexOf(text, free + 1, StringComparison.Ordinal);
+                }
+
+                start = free >= 0 ? free : first;
+                if (start < 0)
+                {
+                    continue;
+                }
+
+                taken.Add(new TextSpan(start, text.Length));
+            }
+
+            var found = new TextSpan(start, text.Length);
+            return Location.Create(path, found, source.Lines.GetLinePositionSpan(found));
         }
-        else
-        {
-            var first = content.IndexOf(text, StringComparison.Ordinal);
-            var free = first;
-            while (free >= 0 && taken.Any(span => span.OverlapsWith(new TextSpan(free, text.Length))))
-            {
-                free = content.IndexOf(text, free + 1, StringComparison.Ordinal);
-            }
 
-            start = free >= 0 ? free : first;
-            if (start < 0)
-            {
-                return Location.Create(path, default, default);
-            }
-
-            taken.Add(new TextSpan(start, text.Length));
-        }
-
-        var found = new TextSpan(start, text.Length);
-        return Location.Create(path, found, source.Lines.GetLinePositionSpan(found));
+        return own is { } literalSpan
+            ? Location.Create(path, literalSpan, source.Lines.GetLinePositionSpan(literalSpan))
+            : Location.Create(path, default, default);
     }
 
     // Where a token is in the .razor file when Razor mapped it there with #line, which it does for C# written in

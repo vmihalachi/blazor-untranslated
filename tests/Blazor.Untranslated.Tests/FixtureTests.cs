@@ -41,6 +41,19 @@ public sealed partial class FixtureTests(FixtureBuild build) : IClassFixture<Fix
             """);
     }
 
+    // Razor copies the value of a mixed attribute as written, entities included: the message shows it decoded,
+    // the way static markup is.
+    [Fact]
+    public void Shows_a_mixed_attribute_with_its_entities_decoded()
+    {
+        var texts = build.Reported
+            .Where(diagnostic => diagnostic.File == "MixedAttributes.razor")
+            .Select(diagnostic => diagnostic.Text)
+            .ToList();
+
+        Assert.Contains("Tom & Jerry with", texts);
+    }
+
     [Fact]
     public void Fails_the_build_with_nothing_but_UNT001()
     {
