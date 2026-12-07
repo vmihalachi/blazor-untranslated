@@ -52,7 +52,8 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         "text");
 
     private static readonly Regex Comment = new("<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
-    private static readonly Regex ScriptOrStyle = new(@"<(script|style)\b.*?</\1\s*>", RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    // The name must end after "script" or "style": <style-guide> is a custom element with text.
+    private static readonly Regex ScriptOrStyle = new(@"<(script|style)(?=[\s/>]).*?</\1\s*>", RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex Tag = new(@"<(?:""[^""]*""|'[^']*'|[^'"">])*>", RegexOptions.CultureInvariant);
     private static readonly Regex Attribute = new(@"([\w:-]+)\s*=\s*(?:""([^""]*)""|'([^']*)')", RegexOptions.CultureInvariant);
     // A name has two characters or more: "R&D; team" holds no reference.
