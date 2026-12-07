@@ -21,6 +21,9 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   occurrence of the text in the file. A literal in an expression is reported at its exact line and column. Markup
   text below a C# string with the same words in `@code` or `@attribute`, UTF-8 strings (`"Save"u8`) included, is
   reported at its own line too.
+- Markup text equal to a C# name written earlier in the component (`@onclick="Save"` above the text `Save`,
+  `@bind="Name"`, `@inject IStringLocalizer<Home>` above `<h1>Home</h1>`) is reported at its own line. Before, the
+  error pointed at the C# name.
 
 ## 0.1.0 - 2026-10-09
 

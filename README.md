@@ -76,8 +76,9 @@ sets the severity of diagnostics in C# files, and this one is in a `.razor` file
 - Missing translations of existing keys are not checked: the rule only sees that a resource is used.
 - `.cshtml` views and Razor Pages are not checked: only `.razor` components.
 - The place of markup text is found by searching the file for it. When the same words appear earlier outside text
-  (in a Razor, HTML or `//` comment, a class name or the value of another attribute), the error can point at that
-  line. So can the error for an attribute whose value is part of an earlier text inside the same static element
+  (in a Razor, HTML or `//` comment, a class name, a component's tag name or the literal value of another
+  attribute), the error can point at that line. C# written in the component, such as a handler name, a `@bind`
+  expression, an `@if` condition or an `@inject` line, is skipped. So can the error for an attribute whose value is part of an earlier text inside the same static element
   (`<p>Save all</p>` above `<p title="Save">` in one `<div>`): it points into that text.
 
 ## How it works
@@ -91,7 +92,7 @@ It relies on the shape of that generated code:
 
 - the `#pragma checksum` at the top of each generated file, which names the `.razor` source;
 - the `#line` directives around the C# written in a component, which give the place of a literal in an expression
-  and tell the C# strings in the file from its markup text;
+  and tell the C# in the file from its markup text;
 - the partial class that every generated file of a component declares. The .NET 11 SDK can write a component's
   declarations, such as `@page`, `@attribute` and `@code` members, to a second generated file, which has no
   `#pragma checksum`; the analyzer finds it as another part of the component's class and reads its `#line`
