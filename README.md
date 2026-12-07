@@ -63,8 +63,11 @@ Neither property can contain `;` or `#`: the compiler receives them through an a
 start a comment.
 
 `UNT001` is reported in `.razor` files, where `#pragma warning disable` cannot reach it. To turn it off for a
-project, add `<NoWarn>$(NoWarn);UNT001</NoWarn>` or set `dotnet_diagnostic.UNT001.severity = none` in
-`.editorconfig`.
+project, add `<NoWarn>$(NoWarn);UNT001</NoWarn>`. `dotnet_diagnostic.UNT001.severity = none` in a `.globalconfig`
+file next to the project file, with `is_global = true` as its first line, also works, but only in a project with
+at least one C# file: the build looks for that file in the folders of the project's C# files and above them, so a
+project with `.razor` files alone never finds it. The same line in `.editorconfig` does nothing: a section there
+sets the severity of diagnostics in C# files, and this one is in a `.razor` file.
 
 ## Limits
 

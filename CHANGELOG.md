@@ -10,6 +10,8 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   package is unchanged: it stays on netstandard2.0 and Roslyn 4.8 and still loads in the .NET 8, 9 and 10 SDKs.
 
 ### Fixed
+- The README and the site said that `.editorconfig` can turn `UNT001` off. It cannot. `NoWarn` does, and so does a
+  `.globalconfig` file in a project with at least one C# file; both now say so.
 - The content of a `<script>` or `<style>` element that holds a Razor expression (`color: @color;`, JSON-LD with a
   value) is no longer reported. Before, only an element without expressions was ignored.
 - HTML 5 named character references that HTML 4 lacks (`&check;`, `&vellip;`) in static markup no longer count as
