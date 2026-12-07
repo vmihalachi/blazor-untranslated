@@ -92,6 +92,9 @@ It relies on the shape of that generated code:
 - the `#pragma checksum` at the top of each generated file, which names the `.razor` source;
 - the `#line` directives around the C# written in a component, which give the place of a literal in an expression
   and tell the C# strings in the file from its markup text;
+- the partial class that every generated file of a component declares. The .NET 11 SDK writes `@attribute` and a
+  `@code` block without markup to a second generated file, which has no `#pragma checksum`; the analyzer finds it
+  as another part of the component's class and reads its `#line` directives too;
 - literal values at the `RenderTreeBuilder` call sites, wrapped at most in casts, conditionals, concatenation,
   interpolation and `RuntimeHelpers.TypeCheck`;
 - the `TypeInference` helpers that render generic components, whose literals sit at the call site;

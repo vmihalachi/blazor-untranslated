@@ -18,7 +18,8 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   text. A text that is nothing but such a reference to a letter (`&abreve;`) is no longer reported either.
 - A literal that appears more than once in a component is reported at each of its lines, and a literal that is also
   a resource key (`@L["Home"]` above `title="Home"`) at its own line. Before, every such error pointed at the first
-  occurrence of the text in the file. A literal in an expression is reported at its exact line and column.
+  occurrence of the text in the file. A literal in an expression is reported at its exact line and column. Markup
+  text below a C# string with the same words in `@code` or `@attribute` is reported at its own line too.
 
 ## 0.1.0 - 2026-10-09
 

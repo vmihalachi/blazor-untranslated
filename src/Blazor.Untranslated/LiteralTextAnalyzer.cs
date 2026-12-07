@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Net;
 using System.Text.RegularExpressions;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -116,8 +117,9 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
         // occurrence already reported.
         var taken = source is null
             ? new List<TextSpan>()
-            : root.DescendantTokens()
-                .Where(token => token.IsKind(SyntaxKind.StringLiteralToken) || token.IsKind(SyntaxKind.InterpolatedStringTextToken))
+            : ComponentRoots(context.SemanticModel, root, context.CancellationToken)
+                .SelectMany(part => part.DescendantTokens())
+                .Where(IsStringText)
                 .Select(token => Mapped(token, razorPath, source))
                 .OfType<TextSpan>()
                 .ToList();
@@ -170,6 +172,28 @@ public sealed class LiteralTextAnalyzer : DiagnosticAnalyzer
     private static bool IsScriptOrStyle(string? element) =>
         string.Equals(element, "script", StringComparison.OrdinalIgnoreCase)
         || string.Equals(element, "style", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsStringText(SyntaxToken token) =>
+        token.IsKind(SyntaxKind.StringLiteralToken)
+        || token.IsKind(SyntaxKind.InterpolatedStringTextToken)
+        || token.IsKind(SyntaxKind.SingleLineRawStringLiteralToken)
+        || token.IsKind(SyntaxKind.MultiLineRawStringLiteralToken);
+
+    // The files that can hold C# written in the component: the generated file itself and every other file that
+    // declares one of its types. A Razor compiler that writes the component's declarations (@attribute, a @code
+    // block without markup) to a second generated file makes both of them parts of the same partial class.
+    private static IEnumerable<SyntaxNode> ComponentRoots(SemanticModel model, SyntaxNode root, CancellationToken cancellation)
+    {
+        var parts = root
+            .DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax)
+            .OfType<BaseTypeDeclarationSyntax>()
+            .SelectMany(type => model.GetDeclaredSymbol(type, cancellation)?.DeclaringSyntaxReferences ?? ImmutableArray<SyntaxReference>.Empty)
+            .Select(part => part.SyntaxTree)
+            .Where(tree => tree != root.SyntaxTree)
+            .Distinct();
+
+        return new[] { root }.Concat(parts.Select(tree => tree.GetRoot(cancellation)));
+    }
 
     // Razor writes the source file's path into a #pragma checksum at the top of every generated file.
     private static string? RazorSourcePath(SyntaxNode root)
