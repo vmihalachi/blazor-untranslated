@@ -9,7 +9,7 @@
     <PackageId>Blazor.Untranslated</PackageId>
     <Description>Fails the build when a Blazor component (.razor) renders literal text instead of a localized resource: markup, text content, visible attributes and text parameters of components. Rule UNT001. No support: built for my own projects and shared as is; issues and pull requests aren't monitored, and any release may change or break things.</Description>
     <DevelopmentDependency>true</DevelopmentDependency>
-    <!-- The package holds an analyzer and a props file, no library: nothing goes in lib/ and nothing flows on. -->
+    <!-- The package holds an analyzer and its build files, no library: nothing goes in lib/ and nothing flows on. -->
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
@@ -27,6 +27,7 @@
   <ItemGroup>
     <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="build/Blazor.Untranslated.props" Pack="true" PackagePath="build" />
+    <None Include="build/Blazor.Untranslated.targets" Pack="true" PackagePath="build" />
     <None Include="$(RepoRoot)README.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 

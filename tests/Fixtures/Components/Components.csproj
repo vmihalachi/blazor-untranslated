@@ -9,7 +9,11 @@
     <TargetFramework>$(FixtureTargetFramework)</TargetFramework>
     <Nullable>enable</Nullable>
     <UntranslatedAllowedTerms>Contoso,Pro</UntranslatedAllowedTerms>
-    <UntranslatedTextAttributes>data-tooltip,Caption</UntranslatedTextAttributes>
+    <!-- One list on one line, the other across lines: both forms must reach the analyzer. -->
+    <UntranslatedTextAttributes>
+      data-tooltip,
+      Caption
+    </UntranslatedTextAttributes>
   </PropertyGroup>
 
   <ItemGroup>

@@ -2,7 +2,8 @@
 
   <!--
     Passes the two settings to the UNT001 analyzer. Both are comma-separated lists: the compiler receives MSBuild
-    properties through an analyzer config file, where ';' and '#' start a comment.
+    properties through an analyzer config file, where ';' and '#' start a comment. A list may be written across
+    lines: Blazor.Untranslated.targets joins them.
 
       UntranslatedAllowedTerms     literal text allowed anywhere, such as a brand name: Contoso,Pro
       UntranslatedTextAttributes   attributes and component parameters to check besides the defaults: data-tooltip,Caption
