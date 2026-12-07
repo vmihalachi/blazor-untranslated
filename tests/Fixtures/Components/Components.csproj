@@ -8,8 +8,12 @@
     <FixtureTargetFramework Condition="'$(FixtureTargetFramework)' == ''">net11.0</FixtureTargetFramework>
     <TargetFramework>$(FixtureTargetFramework)</TargetFramework>
     <Nullable>enable</Nullable>
-    <UntranslatedAllowedTerms>Contoso,Pro</UntranslatedAllowedTerms>
-    <!-- One list on one line, the other across lines: both forms must reach the analyzer. -->
+    <!--
+      Both lists are written across lines, the way they must reach the analyzer: one item per line without commas,
+      the first on the opening line, and one item per line with commas.
+    -->
+    <UntranslatedAllowedTerms>Contoso
+      Pro</UntranslatedAllowedTerms>
     <UntranslatedTextAttributes>
       data-tooltip,
       Caption

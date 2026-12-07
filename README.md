@@ -60,8 +60,9 @@ Both settings are MSBuild properties in the project that renders the components,
 
 An allowed term is removed from the text before the check, so `Contoso` passes and `Welcome to Contoso` does not.
 Neither property can contain `;` or `#`: the compiler receives them through an analyzer config file, where those
-start a comment. A list may be written across lines, one item per line; the package joins the lines before the
-SDK's `GenerateMSBuildEditorConfigFileCore` target writes that file.
+start a comment. A list may be written across lines, one item per line, with or without the commas; the package joins the lines
+with commas before the SDK's `GenerateMSBuildEditorConfigFileCore` target writes that file. So a line break always
+separates items: an allowed term cannot be wrapped across lines.
 
 `UNT001` is reported in `.razor` files, where `#pragma warning disable` cannot reach it. To turn it off for a
 project, add `<NoWarn>$(NoWarn);UNT001</NoWarn>`. `dotnet_diagnostic.UNT001.severity = none` in a `.globalconfig`

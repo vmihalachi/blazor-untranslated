@@ -18,9 +18,10 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
   `.globalconfig` file in a project with at least one C# file; both now say so.
 - The content of a `<script>` or `<style>` element that holds a Razor expression (`color: @color;`, JSON-LD with a
   value) is no longer reported. Before, only an element without expressions was ignored.
-- `UntranslatedAllowedTerms` or `UntranslatedTextAttributes` written across lines reached the analyzer empty, so the
-  setting did nothing and nothing said so. The package now ships `build/Blazor.Untranslated.targets`, which joins
-  the lines before the build writes the analyzer config file.
+- `UntranslatedAllowedTerms` or `UntranslatedTextAttributes` written across lines reached the analyzer cut at the
+  first line break, so the items after it did nothing and nothing said so. The package now ships
+  `build/Blazor.Untranslated.targets`, which joins the lines with commas before the build writes the analyzer config
+  file: one item per line works with or without the commas.
 - HTML 5 named character references that HTML 4 lacks (`&check;`, `&vellip;`) in static markup no longer count as
   text. A text that is nothing but such a reference to a letter (`&abreve;`) is no longer reported either.
 - A literal that appears more than once in a component is reported at each of its lines, and a literal that is also
