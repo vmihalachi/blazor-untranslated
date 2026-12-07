@@ -8,6 +8,9 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 ### Changed
 - The repository builds and tests with the .NET 11 SDK, and the fixture tests also run on the .NET 11 SDK. The
   package is unchanged: it stays on netstandard2.0 and Roslyn 4.8 and still loads in the .NET 8, 9 and 10 SDKs.
+- The site publishes with `actions/configure-pages` v6, `actions/upload-pages-artifact` v5 and
+  `actions/deploy-pages` v5, which run on Node 24. Build and test tooling moves to Microsoft.CodeAnalysis.Analyzers
+  5.12.0, Microsoft.NET.Test.Sdk 18.12.0 and xunit.runner.visualstudio 4.0.2; Roslyn stays at 4.8.
 
 ### Fixed
 - A string cast to `MarkupString` (`@((MarkupString)"&nbsp;")`, `@((MarkupString)"<br />")`) is checked as HTML,
