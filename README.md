@@ -73,7 +73,9 @@ project, add `<NoWarn>$(NoWarn);UNT001</NoWarn>` or set `dotnet_diagnostic.UNT00
 - Missing translations of existing keys are not checked: the rule only sees that a resource is used.
 - `.cshtml` views and Razor Pages are not checked: only `.razor` components.
 - The place of markup text is found by searching the file for it. When the same words appear earlier outside text
-  (in a class name or the value of another attribute), the error can point at that line.
+  (in a class name or the value of another attribute), the error can point at that line. So can the error for an
+  attribute whose value is part of an earlier text inside the same static element (`<p>Save all</p>` above
+  `<p title="Save">` in one `<div>`): it points into that text.
 
 ## How it works
 
