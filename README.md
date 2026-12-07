@@ -75,11 +75,12 @@ sets the severity of diagnostics in C# files, and this one is in a `.razor` file
   resources too, and check it in reviews.
 - Missing translations of existing keys are not checked: the rule only sees that a resource is used.
 - `.cshtml` views and Razor Pages are not checked: only `.razor` components.
-- The place of markup text is found by searching the file for it. When the same words appear earlier outside text
-  (in a Razor, HTML or `//` comment, a class name, a component's tag name or the literal value of another
-  attribute), the error can point at that line. C# written in the component, such as a handler name, a `@bind`
-  expression, an `@if` condition or an `@inject` line, is skipped. So can the error for an attribute whose value is part of an earlier text inside the same static element
-  (`<p>Save all</p>` above `<p title="Save">` in one `<div>`): it points into that text.
+- The place of markup text is found by searching the file for it. The search skips the names, keywords and strings
+  of C# that Razor maps to the component, such as a handler name, a `@bind` expression, an `@if` condition or an
+  `@inject` line. When the same words appear earlier outside text (in a Razor, HTML or `//` comment, a class name, a
+  component's tag name or the literal value of another attribute), the error can point at that line. So can the
+  error for an attribute whose value is part of an earlier text inside the same static element (`<p>Save all</p>`
+  above `<p title="Save">` in one `<div>`): it points into that text.
 
 ## How it works
 
