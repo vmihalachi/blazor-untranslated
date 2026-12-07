@@ -63,8 +63,11 @@ Neither property can contain `;` or `#`: the compiler receives them through an a
 start a comment.
 
 `UNT001` is reported in `.razor` files, where `#pragma warning disable` cannot reach it. To turn it off for a
-project, add `<NoWarn>$(NoWarn);UNT001</NoWarn>` or set `dotnet_diagnostic.UNT001.severity = none` in
-`.editorconfig`.
+project, add `<NoWarn>$(NoWarn);UNT001</NoWarn>`. `dotnet_diagnostic.UNT001.severity = none` in a `.globalconfig`
+file next to the project file, with `is_global = true` as its first line, also works, but only in a project with
+at least one C# file: the build looks for that file in the folders of the project's C# files and above them, so a
+project with `.razor` files alone never finds it. The same line in `.editorconfig` does nothing: a section there
+sets the severity of diagnostics in C# files, and this one is in a `.razor` file.
 
 ## Limits
 
@@ -92,6 +95,8 @@ It relies on the shape of that generated code:
 - literal values at the `RenderTreeBuilder` call sites, wrapped at most in casts, conditionals, concatenation,
   interpolation and `RuntimeHelpers.TypeCheck`;
 - the `TypeInference` helpers that render generic components, whose literals sit at the call site;
+- the `OpenElement` and `CloseElement` calls around the content of a `<script>` or `<style>` that holds an
+  expression, which mark that content as code;
 - the `.razor` files passed to the compiler as additional files, which the analyzer uses to point at the line.
 
 A Razor compiler that changes these can silence the rule. The test suite builds fixture components on the .NET 8,

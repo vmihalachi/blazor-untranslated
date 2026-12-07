@@ -1,0 +1,15 @@
+<style>
+    .note { color: @color; }
+</style>
+<p>Visible words after</p> @*UNT001*@
+<div><style>.b { color: @color; }</style>Beside the style</div> @*UNT001*@
+<Card Title="@color">
+    <style>.a { color: @color; }</style>
+    <p>@("Inside child content")</p> @*UNT001*@
+</Card>
+<script suppress-error="BL9992">window.a = "@color";</script>
+<p>@("Shown text")</p> @*UNT001*@
+
+@code {
+    private readonly string color = "red";
+}
