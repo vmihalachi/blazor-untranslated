@@ -9,6 +9,11 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 - The repository builds and tests with the .NET 11 SDK, and the fixture tests also run on the .NET 11 SDK. The
   package is unchanged: it stays on netstandard2.0 and Roslyn 4.8 and still loads in the .NET 8, 9 and 10 SDKs.
 
+### Fixed
+- A literal that appears more than once in a component is reported at each of its lines, and a literal that is also
+  a resource key (`@L["Home"]` above `title="Home"`) at its own line. Before, every such error pointed at the first
+  occurrence of the text in the file. A literal in an expression is reported at its exact line and column.
+
 ## 0.1.0 - 2026-10-09
 
 The first release: Adjudeca's `ADJ1001` analyzer, extracted and made generic.

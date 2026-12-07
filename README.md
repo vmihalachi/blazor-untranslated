@@ -72,6 +72,8 @@ project, add `<NoWarn>$(NoWarn);UNT001</NoWarn>` or set `dotnet_diagnostic.UNT00
   resources too, and check it in reviews.
 - Missing translations of existing keys are not checked: the rule only sees that a resource is used.
 - `.cshtml` views and Razor Pages are not checked: only `.razor` components.
+- The place of markup text is found by searching the file for it. When the same words appear earlier outside text
+  (in a class name or the value of another attribute), the error can point at that line.
 
 ## How it works
 
@@ -83,6 +85,8 @@ visible attributes), `AddContent`, `AddAttribute` and `AddComponentParameter`.
 It relies on the shape of that generated code:
 
 - the `#pragma checksum` at the top of each generated file, which names the `.razor` source;
+- the `#line` directives around the C# written in a component, which give the place of a literal in an expression
+  and tell the C# strings in the file from its markup text;
 - literal values at the `RenderTreeBuilder` call sites, wrapped at most in casts, conditionals, concatenation,
   interpolation and `RuntimeHelpers.TypeCheck`;
 - the `TypeInference` helpers that render generic components, whose literals sit at the call site;
