@@ -1,6 +1,6 @@
 # AGENTS.md — Blazor.Untranslated
 
-Guide for coding agents (Claude Code reads it through `CLAUDE.md`). Humans start at `README.md`.
+Guide for coding agents. Humans start at `README.md`.
 
 **What it is:** an MIT Roslyn analyzer, shipped as the NuGet package `Blazor.Untranslated`, with one rule:
 `UNT001` fails the build when a `.razor` component renders literal text instead of a localized resource. It was
@@ -29,7 +29,7 @@ scripts/verify.sh
 ```
 
 A Stop hook runs `scripts/verify.sh --fast` and `dotnet format --verify-no-changes` on the files you edited
-(`.claude/hooks/validate.json`); fix what it reports before ending.
+(`.agents/hooks/validate.json`); fix what it reports before ending.
 
 ## Conventions
 

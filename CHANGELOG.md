@@ -6,6 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 ## Unreleased
 
 ### Changed
+- Moved the shared development hooks to `.agents/hooks` and removed the retired agent configuration.
 - The repository builds and tests with the .NET 11 SDK, and the fixture tests also run on the .NET 11 SDK. The
   package is unchanged: it stays on netstandard2.0 and Roslyn 4.8 and still loads in the .NET 8, 9 and 10 SDKs.
 - The site publishes with `actions/configure-pages` v6, `actions/upload-pages-artifact` v5 and
