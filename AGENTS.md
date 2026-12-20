@@ -1,11 +1,7 @@
 # AGENTS.md — Blazor.Untranslated
 
-Guide for coding agents. Humans start at `README.md`.
-
-**What it is:** an MIT Roslyn analyzer, shipped as the NuGet package `Blazor.Untranslated`, with one rule:
-`UNT001` fails the build when a `.razor` component renders literal text instead of a localized resource. It was
-extracted from Adjudeca (its ADR-021), which uses the published package. Owned by Vlad Mihalachi and changed
-whenever Adjudeca needs; there is no support for outside users.
+MIT Roslyn analyzer for Adjudeca, published as `Blazor.Untranslated`.
+`UNT001` rejects literal Razor text that should use localized resources. See Adjudeca ADR-021.
 
 ## Layout
 
@@ -51,7 +47,3 @@ A Stop hook runs `scripts/verify.sh --fast` and `dotnet format --verify-no-chang
   `scripts/verify.sh`; commit as `X.Y.Z: <headline change>`. Ask the owner before tagging: `git tag -a vX.Y.Z -m
   "Blazor.Untranslated X.Y.Z" && git push origin vX.Y.Z`, or dispatch `release.yml` with the version. Tags never move.
 - C# style is `.editorconfig`; `dotnet format` enforces it in CI. Warnings are errors.
-
-## Sessions
-
-One task per session: start a new one for unrelated work and hand off follow-ups instead of continuing here. Before searching for code you don't know the location of, use the `context-explorer` subagent (or `jbcontext search`) so the reads stay out of this context. Read big files by outline (`grep -n '^\(func\|class\|struct\|extension\|public\|##\)'`) and then a range, never whole. `/compact` at a milestone in a long session.
