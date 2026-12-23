@@ -6,6 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 ## Unreleased
 
 ### Changed
+- Updated the build SDK to .NET 11.0.101 and Microsoft.NET.Test.Sdk to 18.13.0.
 - Simplified the contributor guidance for coding agents and updated the shared edit validation hook.
 - Moved the shared development hooks to `.agents/hooks` and removed the retired agent configuration.
 - The repository builds and tests with the .NET 11 SDK, and the fixture tests also run on the .NET 11 SDK. The
