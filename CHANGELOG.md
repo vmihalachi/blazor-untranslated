@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/). Every change ge
 ## Unreleased
 
 ### Changed
+- Added the Mistral Vibe project configuration (`.vibe/config.toml` with the Microsoft Learn MCP server) and made
+  the contributor guide's Stop hook wording conditional.
 - Updated the build SDK to .NET 11.0.101 and Microsoft.NET.Test.Sdk to 18.13.0.
 - Simplified the contributor guidance for coding agents and updated the shared edit validation hook.
 - Moved the shared development hooks to `.agents/hooks` and removed the retired agent configuration.

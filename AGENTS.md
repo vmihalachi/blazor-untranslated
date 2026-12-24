@@ -24,8 +24,12 @@ dotnet format --verify-no-changes
 scripts/verify.sh
 ```
 
-A Stop hook runs `scripts/verify.sh --fast` and `dotnet format --verify-no-changes` on the files you edited
-(`.agents/hooks/validate.json`); fix what it reports before ending.
+Where configured, a Stop hook runs `scripts/verify.sh --fast` and `dotnet format --verify-no-changes` on the
+files you edited (`.agents/hooks/validate.json`); otherwise run both yourself. Fix what they report before
+ending.
+
+For Azure, .NET, ASP.NET Core, or Entity Framework Core, use current Microsoft documentation: the
+`microsoft-learn` MCP server where available, otherwise the official website.
 
 ## Conventions
 
